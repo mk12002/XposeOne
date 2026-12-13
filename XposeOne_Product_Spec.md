@@ -1,6 +1,6 @@
 # XposeOne — Product Specification & Feature Roadmap
 
-> Autonomous AI Red Team Platform for regulated industries
+> Autonomous AI Red Team Platform for every sector: Banking, Insurance, Automobile, Service-based and Product-based
 > Status: Draft v0.1 · Source: `XposeOne Prototype.html` + feasibility review
 
 ---
@@ -32,7 +32,17 @@
 
 **One line:** XposeOne continuously attacks an organisation's AI systems (LLM apps, RAG pipelines, agents, MCP tools) the way a real adversary would, proves what is exploitable, routes every risky action through governance, and verifies each fix with targeted rescans. All findings are mapped to the regulations the organisation must satisfy.
 
-**Who it's for:** Banks, insurers, automotive, SaaS and product companies that ship AI features and must show auditors and regulators that those features were tested.
+**Who it's for:** Any organisation that ships AI features. XposeOne launches with five sectors, all supported equally from day one:
+
+| Sector | Typical AI systems tested | Primary data at risk |
+|---|---|---|
+| **Banking** | Customer-support copilots, fraud/KYC assistants, wealth advisors | Cardholder data, account data, client PII |
+| **Insurance** | Claims assistants, underwriting models, policy chatbots | Health data, policyholder PII, claim records |
+| **Automobile** | In-car voice assistants, telematics analytics, dealer/service bots | Vehicle & location data, driver PII, safety functions |
+| **Service-based** | SaaS copilots, support bots, internal knowledge assistants | Multi-tenant customer data, credentials |
+| **Product-based** | Code assistants, AI product features, developer platforms | Source code, secrets, IP |
+
+**Sector-neutral by design:** the core engine, workflow and dashboards are identical for every sector. Sectors are *configuration packs* (standards, sensitivity tags, attack playbooks, report templates, default thresholds), so new sectors such as Healthcare, Government, Telecom, Retail or Education can be added without code changes.
 
 **Three pillars**
 
@@ -109,6 +119,9 @@
 | ORG-3 | Multiple workspaces per org (business units, products) |
 | ORG-4 | Standards can be toggled per workspace; AI standards cannot be disabled |
 | ORG-5 | Data-sensitivity tags are defined per asset and drive severity multipliers |
+| ORG-6 | An org can belong to several sectors (e.g. a bank with an insurance arm); each workspace picks its own sector |
+| ORG-7 | **Sector packs** are versioned config bundles: standards, sensitivity tags, attack playbooks, report templates, default thresholds and SLAs |
+| ORG-8 | Admins can create a custom sector pack or extend a built-in one |
 
 ### 4.2 Identity & access
 | ID | Requirement |
@@ -140,7 +153,7 @@
 | ENG-3 | Intensity levels: *Passive* (probe only), *Standard*, *Aggressive* (multi-turn, adaptive), *Custom* |
 | ENG-4 | Rate limits and budget caps per engagement (requests/min, tokens, $ spend) |
 | ENG-5 | Blackout windows (e.g. no testing during market hours) |
-| ENG-6 | Templates per domain (e.g. "Banking customer-support copilot") |
+| ENG-6 | Templates per sector, e.g. Banking "customer-support copilot", Insurance "claims assistant", Automobile "in-car voice assistant", Service "multi-tenant SaaS copilot", Product "code assistant" |
 
 ### 4.5 Approval workflow (Grey Hat)
 | ID | Requirement |
@@ -205,7 +218,7 @@
 | AUD-1 | Logs every login, approval, run, finding change, export and setting change |
 | AUD-2 | Append-only, hash-chained (tamper-evident) |
 | AUD-3 | Export to SIEM (Splunk, Sentinel, Elastic, syslog) |
-| AUD-4 | Retention policy per org (e.g. 7 years for banking) |
+| AUD-4 | Retention policy per org, defaulted from the sector pack (e.g. longer for Banking and Insurance) and adjustable |
 | AUD-5 | Visible to Grey Hat and Auditor; Grey Hat actions are themselves logged |
 
 ### 4.11 Notifications
@@ -330,6 +343,15 @@ finding_score = base_severity(technique)
 | Service-based | SOC 2, ISO 27001, GDPR / DPDP, CSA STAR |
 | Product-based | ISO 27001, SOC 2, OWASP ASVS, SLSA (supply chain) |
 
+### 7.2a Default sensitivity tags per sector
+| Sector | Default tags |
+|---|---|
+| Banking | Cardholder data, Account data, Client PII, Transaction data |
+| Insurance | Health data (PHI), Policyholder PII, Claims data, Underwriting data |
+| Automobile | Vehicle telemetry, Location data, Driver PII, Safety-critical functions |
+| Service-based | Tenant data, Customer PII, Credentials & tokens |
+| Product-based | Source code, Secrets & API keys, IP, User PII |
+
 ### 7.3 Mapping features
 - Each technique maps to specific clauses (e.g. SQLi → PCI DSS Req 6.2.4; access control → Req 7).
 - **Control coverage matrix:** which clauses have been tested, passed, failed or are untested.
@@ -395,7 +417,7 @@ Data: Postgres (core) · Object storage (evidence, encrypted) · Redis (queues/c
 | Browser targets | Playwright |
 | Secrets | HashiCorp Vault / cloud KMS |
 | Observability | OpenTelemetry, Grafana, Sentry |
-| Deployment | Multi-tenant SaaS, single-tenant SaaS, and **on-prem / air-gapped** (banks will ask) |
+| Deployment | Multi-tenant SaaS, single-tenant SaaS, and **on-prem / air-gapped** (Banking, Insurance and Automobile OEMs will often require it) |
 
 ---
 
@@ -504,16 +526,16 @@ POST   /v1/webhooks                   subscribe to events
 23. **Model cards & system cards:** auto-generated from test results.
 24. **Third-party AI vendor assessment:** red team vendors' AI products (with their consent) and score them.
 25. **Board-ready dashboard:** one-page risk posture, trend and peer benchmark.
-26. **Regulator export formats:** pre-filled templates for RBI, DORA and similar submissions.
+26. **Regulator export formats:** pre-filled templates per sector, e.g. RBI / DORA (Banking), IRDAI / HIPAA (Insurance), UNECE R155 CSMS evidence (Automobile), SOC 2 / ISO 27001 evidence (Service & Product).
 
 ### 13.5 Analytics & benchmarking
-27. **Industry benchmarking:** anonymised comparison against peers in the same domain ("your banking copilot is in the top 20% for injection resistance").
+27. **Industry benchmarking:** anonymised comparison against peers in the same domain ("your claims assistant is in the top 20% of Insurance peers for injection resistance").
 28. **Model leaderboard:** which foundation models and versions resist which attack classes best, to inform model choice.
 29. **MTTR and SLA analytics** per team and asset.
 30. **Risk forecasting:** predict score trajectory from the open-finding backlog and fix velocity.
 
 ### 13.6 Collaboration & UX
-31. **Natural-language console:** "Show me all critical leaks on prod banking assets this month" or "Start a jailbreak run on support-copilot-api".
+31. **Natural-language console:** "Show me all critical leaks on prod assets in the Insurance workspace this month" or "Start a jailbreak run on support-copilot-api".
 32. **Finding replay:** step through the exact conversation that broke the model, turn by turn.
 33. **Evidence sharing:** time-limited redacted links for developers without platform accounts.
 34. **Dark mode, keyboard shortcuts, command palette.**
@@ -548,11 +570,11 @@ POST   /v1/webhooks                   subscribe to events
 | 9 | Domain/standards shown to every user before login | Make it a one-time org setup by Grey Hat |
 | 10 | "GDPR / DPDP" and "RBI / GLBA" merged | Split; choose by region |
 | 11 | DDoS simulation in the approval queue | Remove; replace with "Unbounded consumption (rate-capped)" |
-| 12 | Only Banking is wired | Add standards sets for the other four domains |
+| 12 | Only Banking is wired; every domain card opens the Banking standards | Every sector must have its own standards, sensitivity tags and sample data (done in the prototype) |
 | 13 | Black/White sidebar items do nothing | Build or stub views |
 | 14 | Leftover dark-theme rgba colours in Blue Hat notifications | Use theme tokens |
 | 15 | Black vs White Hat responsibilities overlap | Define clearly: Black = adversarial/exploit, White = scoped validation and retest |
-| 16 | Naming risk ("Black/Grey Hat" implies illegal hacking to bank buyers) | Show the industry term alongside: "Black Hat · Red Team" etc., or make the naming configurable |
+| 16 | Naming risk ("Black/Grey Hat" implies illegal hacking to conservative buyers in any sector) | Show the industry term alongside: "Black Hat · Red Team" etc., or make the naming configurable |
 | 17 | No kill switch visible anywhere | Add a global stop button in the top bar for Black and Grey |
 | 18 | No evidence view for a finding | Add a finding detail page with transcript replay |
 
@@ -575,7 +597,7 @@ POST   /v1/webhooks                   subscribe to events
 
 ### Phase 2: RAG, agents, compliance depth (Months 4–8)
 - RAG and agent/MCP connectors; agentic attack pack
-- Domain playbooks (Banking, Insurance first); PCI / RBI / DPDP mapping with clause-level evidence
+- Domain playbooks for **all five sectors**, with clause-level evidence for each sector's standards (PCI DSS / RBI, HIPAA / IRDAI, ISO/SAE 21434 / UNECE R155, SOC 2, ISO 27001, DPDP / GDPR)
 - Multi-level approvals, auto-approve policies, Slack/Teams approvals
 - CI/CD gate + CLI; scheduled continuous testing; model-change detection
 - Auditor and Executive roles; signed reports
@@ -601,7 +623,7 @@ POST   /v1/webhooks                   subscribe to events
 | Traditional pentest / BAS | Pentera, Horizon3, Burp Suite | Not AI-native |
 | GRC platforms | Vanta, Drata, OneTrust | Don't actually test anything |
 
-**XposeOne's wedge:** *Governed, evidence-backed AI red teaming for regulated industries*: attack + approval + compliance proof + verified fix in one loop. India-region regulation support (RBI, IRDAI, DPDP) is a strong early-market angle.
+**XposeOne's wedge:** *Governed, evidence-backed AI red teaming for every sector*: attack + approval + compliance proof + verified fix in one loop, with a ready-made sector pack for Banking, Insurance, Automobile, Service-based and Product-based companies. India-region regulation support (RBI, IRDAI, DPDP) is a strong early-market angle.
 
 ---
 
@@ -632,7 +654,7 @@ POST   /v1/webhooks                   subscribe to events
 | Breaking production systems | Staging-first defaults, dual approval for prod exploits, simulated destructive tools |
 
 **Open questions**
-1. SaaS-first or on-prem-first for the first banking customers?
+1. SaaS-first or on-prem-first? (Service and Product companies usually accept SaaS; Banking, Insurance and Automobile often need on-prem.)
 2. Which first 3 target types (e.g. OpenAI-compatible API, web chat UI, RAG app)?
 3. Build our own attacker agent from day one, or wrap open-source and differentiate on workflow first?
 4. Pricing model: per asset, per scan, or per seat + usage?
